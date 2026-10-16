@@ -1,0 +1,94 @@
+# Configurazione centralizzata del Model Pool.
+# Layout MIG su A100 40GB (GPU 0): 3g.20gb + 2g.10gb + 2g.10gb (vedi scripts/setup_mig.sh).
+# Gli UUID delle istanze MIG stanno in .env (generato da setup_mig.sh), non qui.
+#
+# ATTENZIONE: i nomi delle directory sotto /mnt/models sono ipotesi, da allineare al disco.
+
+models_root: /mnt/models
+
+redis:
+  url: redis://redis:6379/0
+
+gateway:
+  max_queue_len: 1000        # oltre questa lunghezza di coda -> HTTP 429
+  max_upload_mb: 20
+
+instances:
+  large:                     # Mistral-Nemo 12B / Qwen3.5 9B, un modello vLLM alla volta
+    profile: 3g.20gb
+    vllm_gpu_memory_utilization: 0.90
+  contax:                    # YOLOv8l + PPOCR (pooling torch)
+    profile: 2g.10gb
+    torch_cap_gb: 9.0
+  small:                     # SmolVLM / nano-scraper / GLM-OCR, un modello vLLM alla volta
+    profile: 2g.10gb
+    vllm_gpu_memory_utilization: 0.85
+
+models:
+  # ---------------- vLLM ----------------
+  mistral_nemo:
+    instance: large
+    engine: vllm
+    path: ${models_root}/mistral-nemo
+    idle_timeout_s: 300
+    max_wait_s: 60           # oltre questa attesa, un altro modello in coda forza lo switch
+    vllm:
+      quantization: fp8
+      max_model_len: 8192
+      max_num_seqs: 32
+      extra_args: ["--tokenizer-mode", "mistral"]   # tokenizer Tekken nativo (tekken.json)
+
+  qwen:
+    instance: large
+    engine: vllm
+    path: ${models_root}/qwen3.5-9b
+    idle_timeout_s: 300
+    max_wait_s: 60
+    vllm: { quantization: fp8, max_model_len: 8192, max_num_seqs: 32 }
+
+  smallvlm:
+    instance: small
+    engine: vllm
+    path: ${models_root}/smallvlm
+    idle_timeout_s: 600
+    max_wait_s: 60
+    vllm: { max_model_len: 4096, max_num_seqs: 16 }
+
+  nano_scraper:              # LoRA su Qwen2.5-0.5B
+    instance: small
+    engine: vllm
+    path: ${models_root}/nano-scraper-qwen2.5-0.5b-lora      # adapter LoRA
+    idle_timeout_s: 600
+    max_wait_s: 60
+    vllm:
+      max_model_len: 4096
+      max_num_seqs: 16
+      lora: { base_path: "${models_root}/qwen2.5-0.5b-instruct", max_rank: 8 }   # max_rank >= rank dell'adapter
+
+  glm_ocr:
+    instance: small
+    engine: vllm
+    path: ${models_root}/glm-ocr
+    idle_timeout_s: 300
+    max_wait_s: 60
+    vllm: { max_model_len: 4096, max_num_seqs: 8, enforce_eager: true }
+
+  # ---------------- PyTorch ----------------
+  yolo:
+    instance: contax
+    engine: torch
+    path: ${models_root}/yolo/yolov8l.pt
+    idle_timeout_s: 60
+    est_vram_gb: 2.0         # stima usata dal pool per decidere se serve eviction
+    batch: { max_size: 16, max_wait_ms: 100 }
+    options: { imgsz: 640, conf: 0.25, iou: 0.45 }
+
+  ppocr:
+    instance: contax
+    engine: torch
+    path: ${models_root}/ppocr
+    idle_timeout_s: 60
+    est_vram_gb: 0.8
+    batch: { max_size: 8, max_wait_ms: 100 }
+    # Formato assunto: TorchScript. Adattare ai file reali (vedi vision_worker/models/ppocr.py).
+    options: { det_weights: det.pt, rec_weights: rec.pt, charset: dict.txt, rec_batch: 32 }

@@ -1,0 +1,12 @@
+# ambienti e stato locale del server
+venv/
+.env
+__pycache__/
+*.pyc
+*.bak
+*.pre-*
+# chiavi SSH: non vanno mai versionate
+mac
+mac.pub
+*.pem
+id_*

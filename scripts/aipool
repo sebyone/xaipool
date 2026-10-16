@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Launcher del CLI di debug. Installazione globale: sudo ln -sf "$PWD/scripts/aipool" /usr/local/bin/aipool
+exec python3 "$(dirname "$(readlink -f "$0")")/../src/aipool/cli.py" "$@"

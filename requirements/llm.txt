@@ -1,0 +1,5 @@
+# GLM-OCR richiede vLLM nightly (>= 0.16) e transformers >= 5 dal sorgente (recipes.vllm.ai/zai-org/GLM-OCR)
+--pre
+--extra-index-url https://wheels.vllm.ai/nightly
+vllm
+transformers @ git+https://github.com/huggingface/transformers.git
