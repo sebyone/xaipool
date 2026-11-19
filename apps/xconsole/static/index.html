@@ -45,6 +45,7 @@ details summary{cursor:pointer;color:var(--muted)}
 .drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);cursor:pointer}
 .drop.over{border-color:var(--accent);color:var(--accent)}
 .note{color:var(--muted);font-size:12px}
+.passo{margin-top:8px;font-size:12px}.passo a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -60,6 +61,7 @@ details summary{cursor:pointer;color:var(--muted)}
     <div class="row" style="margin-bottom:8px">
       <label>Modello <select id="c-modello"></select></label>
       <label><input type="checkbox" id="c-auto"> instrada automaticamente</label>
+      <span id="c-str" class="row"></span>
       <span style="flex:1"></span><button class="s" id="c-nuova">Nuova chat</button>
     </div>
     <div class="msgs" id="c-msgs"></div>
@@ -137,7 +139,15 @@ async function avvio(){
   $("#stato").textContent=`pool ${CAP.pool} · caricati: ${CAP.caricati.join(", ")||"—"} · /classify ${CAP.classify?"sì":"no"} · /moderate ${CAP.moderate?"sì":"no"}`;
   riempi($("#c-modello"),CAP.llm,CAP.predefiniti.chat);riempi($("#o-modello"),CAP.llm,CAP.predefiniti.ocr);
   riempi($("#s-ocr"),CAP.llm,CAP.predefiniti.ocr);riempi($("#s-llm"),CAP.llm,CAP.predefiniti.chat);
+  $("#c-str").replaceChildren(...(CAP.strumenti||[]).map(s=>el("label",{title:s.descrizione},el("input",{type:"checkbox","data-str":s.nome})," ",
+    s.nome==="cerca_web"?"🔎 cerca nel web":s.nome,s.esterno?el("span",{class:"note warn"}," · la query esce dall'azienda"):null)));
 }
+const strumentiAttivi=()=>[...document.querySelectorAll("#c-str input:checked")].map(i=>i.dataset.str);
+const httpUrl=u=>/^https?:\/\//i.test(u)?u:null;
+function disegnaPassi(passi){return (passi||[]).map(p=>el("details",{class:"passo"},
+  el("summary",{},`🔎 ${p.strumento==="cerca_web"?"ricerca web":p.strumento}: «${p.query}» · ${p.errore?"non riuscita":p.risultati.length+" risultati"} · ${p.ms} ms`),
+  p.errore?el("div",{class:"bad"},p.errore):el("ol",{style:"margin:6px 0 0 18px;padding:0"},...p.risultati.map(r=>el("li",{},
+    httpUrl(r.url)?el("a",{href:httpUrl(r.url),target:"_blank",rel:"noopener noreferrer"},r.titolo||r.url):(r.titolo||r.url),el("div",{class:"note"},r.testo)))) ))}
 avvio();
 
 /* ---- allegati (chip + drop) ---- */
@@ -185,8 +195,8 @@ $("#c-invia").onclick=async()=>{
       for(const f of files.filter(f=>meta(f).startsWith("pdf"))){const r=await api("/api/ocr",{method:"POST",body:formFiles([f],"files",{model:CAP.predefiniti.ocr||"glm_ocr"})});
         parti.push({type:"text",text:`[Documento ${f.name}]\n`+r.documenti.flatMap(d=>d.pagine.map(p=>p.testo)).join("\n")})}
       storia.push({role:"user",content:parti.length===1&&parti[0].type==="text"?parti[0].text:parti});
-      const r=await post("/api/chat",{model:$("#c-modello").value,messages:storia});
-      storia.push({role:"assistant",content:r.testo});attesa.textContent=r.testo}
+      const r=await post("/api/chat",{model:$("#c-modello").value,messages:storia,strumenti:strumentiAttivi()});
+      storia.push({role:"assistant",content:r.testo});attesa.textContent=r.testo;attesa.append(...disegnaPassi(r.passi))}
     attesa.append(el("span",{class:"meta"},[info,fmtMs((performance.now()-t0)/1000)].filter(Boolean).join(" · ")))
   }catch(e){attesa.textContent="Errore: "+e.message;attesa.style.color="var(--bad)";if(storia.length&&storia[storia.length-1].role==="user")storia.pop()}
   btn.disabled=false};

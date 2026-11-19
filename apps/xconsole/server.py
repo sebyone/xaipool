@@ -16,7 +16,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
-from xconsole import documenti, spese
+from xconsole import documenti, spese, strumenti
 from xconsole.pool import PoolError, PoolHttp
 
 POOL_URL = os.environ.get("XCONSOLE_POOL", "http://127.0.0.1:8080")
@@ -78,6 +78,7 @@ async def cap_estese() -> dict:
                         "ocr": "glm_ocr" if "glm_ocr" in c["modelli"] else None,
                         "visione": next((m for m in ("qwen_small", "smallvlm") if m in c["modelli"]), None)}
     c["llm"] = llm
+    c["strumenti"] = [{"nome": s.nome, "descrizione": s.descrizione, "esterno": s.esterno} for s in strumenti.STRUMENTI.values()]
     return c
 
 
@@ -94,18 +95,21 @@ class ChatIn(BaseModel):
     messages: list
     max_tokens: int = 700
     temperature: float = 0.3
+    strumenti: list[str] = []          # strumenti che il modello puo' usare (eseguiti da questa app)
 
 
 @app.post("/api/chat")
 async def chat(b: ChatIn):
     try:
         messaggi = valida_messaggi(b.messages)
-        r = await pool.chat(b.model, messaggi, max_tokens=max(1, min(b.max_tokens, 2048)),
-                            temperature=max(0.0, min(b.temperature, 1.5)))
+        mt, temp = max(1, min(b.max_tokens, 2048)), max(0.0, min(b.temperature, 1.5))
+        if b.strumenti:
+            return await strumenti.chat_con_strumenti(pool, b.model, messaggi, b.strumenti, mt, temp)
+        r = await pool.chat(b.model, messaggi, max_tokens=mt, temperature=temp)
     except (ValueError, PoolError) as e:
         raise _errore(e) from None
     ch = (r.get("choices") or [{}])[0]
-    return {"testo": (ch.get("message") or {}).get("content") or "", "fine": ch.get("finish_reason"), "uso": r.get("usage")}
+    return {"testo": (ch.get("message") or {}).get("content") or "", "fine": ch.get("finish_reason"), "uso": r.get("usage"), "passi": []}
 
 
 async def _leggi(files: list[UploadFile]) -> list[tuple[str, bytes]]:
