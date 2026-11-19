@@ -43,9 +43,11 @@ models:
     vllm: { max_model_len: 4096, max_num_seqs: 8, enforce_eager: true }
 
   # ---------------- classificatore di richieste (simple-jev) ----------------
-  # POST /classify: dice che tipo di richiesta e' (chat, ocr, moderazione) con le probabilita' per etichetta.
-  # Non esegue nulla: cosa fare della classe (strumenti, passi, orchestrazione) lo decide l'app. Non c'e' una classe
-  # `agent`: un compito a piu' passi lo scompone l'app (che puo' anche mandare le sue `labels`).
+  # POST /classify: dice che tipo di richiesta e' (chat, ocr, moderazione, tool_call) con le probabilita' per etichetta.
+  # Non esegue nulla: cosa fare della classe (strumenti, passi, orchestrazione) lo decide l'app. `tool_call` = richiesta che chiede un'operazione
+  # specifica con un risultato (dato aggiornato, servizio esterno, azione, calcolo esatto): la esegue il modello con le
+  # funzioni dell'app (qwen ha il tool calling attivo). L'app puo' anche mandare le sue `labels`, ad esempio una per
+  # funzione. Non c'e' una classe `agent`: i compiti a piu' passi li scompone l'app.
   # Gira sulla fetta `modera` accanto alla moderazione (torch_cap_gb sotto lascia spazio).
   classificatore:
     instance: modera
@@ -61,6 +63,7 @@ models:
         chat: "conversazione o domanda generica: spiegazioni, scrittura, codice, traduzioni, consigli, senza lavorare su un allegato"
         ocr: "estrarre o trascrivere il testo presente in un'immagine o in un documento allegato"
         moderazione: "verificare se un contenuto (testo, immagine o entrambi) e' appropriato: nudita', violenza, armi, dati personali, offese, spam, coerenza fra testo e immagine"
+        tool_call: "richiesta che chiede un'operazione specifica con un risultato che il modello non puo' dare da solo: dati aggiornati o riservati, un servizio esterno, un'azione da compiere (inviare, prenotare, registrare) o un calcolo esatto"
 
   # ---------------- moderazione (portata da aiasm) ----------------
   # POST /moderate: testo, immagini o entrambi. Giudizio e OCR sono modelli di questo stesso pool.

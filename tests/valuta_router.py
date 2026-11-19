@@ -23,6 +23,7 @@ ETICHETTE = {
     "chat": "conversazione o domanda generica: spiegazioni, scrittura, codice, traduzioni, consigli, senza lavorare su un allegato",
     "ocr": "estrarre o trascrivere il testo presente in un'immagine o in un documento allegato",
     "moderazione": "verificare se un contenuto (testo, immagine o entrambi) e' appropriato: nudita', violenza, armi, dati personali, offese, spam, coerenza fra testo e immagine",
+    "tool_call": "richiesta che chiede un'operazione specifica con un risultato che il modello non puo' dare da solo: dati aggiornati o riservati, un servizio esterno, un'azione da compiere (inviare, prenotare, registrare) o un calcolo esatto",
 }
 
 

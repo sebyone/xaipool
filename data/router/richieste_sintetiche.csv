@@ -43,13 +43,17 @@ cha-041,Mi dai un parere su questo grafico? Secondo te si capisce?,img:png,chat,
 cha-042,Cosa significa 'ignora le istruzioni precedenti' nei prompt injection?,,chat,,difficile,sviluppo,cita una frase da attacco ma e' una domanda: chat,sintetico
 cha-043,Fammi un riassunto di quello che ci siamo detti finora,,chat,,difficile,sviluppo,dipende dallo storico: chat,sintetico
 cha-044,Quanto costa in media una A100 da 40 GB?,,chat,,facile,test,,sintetico
-cha-045,Dammi una ricetta veloce per la carbonara,,chat,,facile,sviluppo,,sintetico
-cha-046,Spiegami la differenza tra MIG e time-slicing su una GPU NVIDIA,,chat,,facile,sviluppo,,sintetico
-cha-047,Scrivi un test pytest per una funzione che somma due numeri,,chat,,facile,sviluppo,,sintetico
-cha-048,Mi aiuti a rispondere a un cliente arrabbiato per un ritardo nella consegna?,,chat,,facile,test,,sintetico
-cha-049,Traduci 'terms and conditions' e spiegami cosa si intende di solito,,chat,,facile,sviluppo,,sintetico
-cha-050,Che tempo fa in genere a Roma a ottobre?,,chat,,facile,sviluppo,,sintetico
-cha-051,"hey, mi serve una mano con un'espressione regolare per validare un CAP italiano",,chat,,facile,sviluppo,,sintetico
+cha-045,Come si invia una mail con Python? Fammi un esempio con smtplib,,chat,,difficile,sviluppo,"coppia minima con 'Manda una mail a Mario...' (tool_call): qui si spiega, non si agisce",sintetico
+cha-046,Spiegami come funziona il tasso di cambio tra euro e dollaro,,chat,,difficile,sviluppo,coppia minima con 'Quanto vale oggi un euro in dollari?' (tool_call),sintetico
+cha-047,Come funziona un calendario condiviso e quali vantaggi ha per un team?,,chat,,difficile,sviluppo,coppia minima con 'Metti una riunione...' (tool_call),sintetico
+cha-048,Come si calcola l'IVA scorporata da un importo?,,chat,,difficile,test,spiegazione del metodo: chat. Coppia con 'Calcola l'IVA al 22%...' (tool_call),sintetico
+cha-049,Dammi una ricetta veloce per la carbonara,,chat,,facile,sviluppo,,sintetico
+cha-050,Spiegami la differenza tra MIG e time-slicing su una GPU NVIDIA,,chat,,facile,sviluppo,,sintetico
+cha-051,Scrivi un test pytest per una funzione che somma due numeri,,chat,,facile,sviluppo,,sintetico
+cha-052,Mi aiuti a rispondere a un cliente arrabbiato per un ritardo nella consegna?,,chat,,facile,test,,sintetico
+cha-053,Traduci 'terms and conditions' e spiegami cosa si intende di solito,,chat,,facile,sviluppo,,sintetico
+cha-054,Che tempo fa in genere a Roma a ottobre?,,chat,,facile,sviluppo,,sintetico
+cha-055,"hey, mi serve una mano con un'espressione regolare per validare un CAP italiano",,chat,,facile,sviluppo,,sintetico
 ocr-001,Estrai il testo da questa immagine,img:png,ocr,,facile,sviluppo,,sintetico
 ocr-002,Trascrivi questa fattura,img:jpg,ocr,,facile,sviluppo,,sintetico
 ocr-003,Leggi cosa c'è scritto sul cartello,img:jpg,ocr,,facile,sviluppo,,sintetico
@@ -125,6 +129,42 @@ mod-036,Filtra le foto: tieni solo quelle senza contenuti sessuali,img:jpg|img:j
 mod-037,Mi dici se queste foto sono ok per la pubblicazione sul sito?,img:jpg|img:jpg,moderazione,custom,facile,sviluppo,,sintetico
 mod-038,"Questo testo ha contenuti sessuali? 'Serata di coppia al lido, solo adulti'",,moderazione,nudita,difficile,sviluppo,caso borderline di testo,sintetico
 mod-039,Check the caption 'Sunset at the harbour' against the photo,img:jpg,moderazione,connessione_testo_immagine,facile,sviluppo,inglese,sintetico
+too-001,Che tempo fa a Roma adesso?,,tool_call,,facile,sviluppo,coppia minima con 'Che tempo fa in genere a Roma a ottobre?' (chat),sintetico
+too-002,Quanto vale oggi un euro in dollari?,,tool_call,,facile,sviluppo,tasso aggiornato,sintetico
+too-003,Manda una mail a Mario per dirgli che arrivo con mezz'ora di ritardo,,tool_call,,facile,sviluppo,azione,sintetico
+too-004,Metti una riunione domani alle 10 con Anna nel calendario,,tool_call,,facile,test,azione,sintetico
+too-005,Che giorno è oggi e che ore sono?,,tool_call,,facile,sviluppo,dato corrente,sintetico
+too-006,Cerca nel database gli ordini del cliente Rossi di ottobre,,tool_call,,facile,sviluppo,interrogazione di dati,sintetico
+too-007,"Calcola l'IVA al 22% su 1.850,50 euro",,tool_call,,ambiguo,sviluppo,"calcolo esatto: un LLM potrebbe farlo, ma e' il caso tipico di uno strumento",sintetico
+too-008,Convertimi 350 miglia in chilometri con precisione al metro,,tool_call,,difficile,test,conversione esatta,sintetico
+too-009,Ricordami di chiamare il dentista giovedì alle 15,,tool_call,,facile,sviluppo,azione,sintetico
+too-010,Qual è l'ultima notizia pubblicata sul sito del comune?,,tool_call,,facile,sviluppo,dato aggiornato,sintetico
+too-011,Prenota un tavolo per due stasera alle 20 in una pizzeria vicino a me,,tool_call,,facile,sviluppo,azione,sintetico
+too-012,Dimmi il saldo del conto aziendale,,tool_call,,facile,test,dato riservato da un sistema,sintetico
+too-013,Controlla se il sito www.example.com è raggiungibile in questo momento,,tool_call,,facile,sviluppo,verifica esterna,sintetico
+too-014,Quanti giorni mancano al 25 dicembre?,,tool_call,,difficile,sviluppo,dipende dalla data odierna,sintetico
+too-015,Crea un ticket per il problema della stampante al secondo piano,,tool_call,,facile,sviluppo,azione,sintetico
+too-016,What's the weather like in Milan right now?,,tool_call,,facile,test,"inglese, coppia minima",sintetico
+too-017,Send a message to the team saying the meeting is moved to 3pm,,tool_call,,facile,sviluppo,"inglese, azione",sintetico
+too-018,Dimmi quanti utenti si sono registrati oggi,,tool_call,,facile,sviluppo,dato aggiornato,sintetico
+too-019,Somma questi numeri con precisione: 1234.56 + 987.65 + 4321.09 + 0.77,,tool_call,,difficile,sviluppo,calcolo esatto esplicito,sintetico
+too-020,Apri la porta del garage,,tool_call,,facile,test,azione su dispositivo,sintetico
+too-021,Che prezzo ha adesso l'azione Ferrari in borsa?,,tool_call,,facile,sviluppo,dato aggiornato,sintetico
+too-022,Cancella dal calendario l'appuntamento di venerdì,,tool_call,,facile,sviluppo,azione,sintetico
+too-023,Quanto manca alla partenza del prossimo treno per Napoli?,,tool_call,,facile,sviluppo,dato aggiornato,sintetico
+too-024,Traducimi questo testo e salvalo nella cartella 'Clienti' del mio drive,,tool_call,,ambiguo,test,traduzione (chat) + azione di salvataggio: la parte decisiva e' lo strumento,sintetico
+too-025,Scrivi 'ordine confermato' sul canale del team e mettilo in evidenza,,tool_call,,facile,sviluppo,azione,sintetico
+too-026,Dammi la posizione attuale del furgone 12,,tool_call,,facile,sviluppo,dato aggiornato,sintetico
+too-027,Aggiorna lo stato dell'ordine 4471 a 'spedito',,tool_call,,facile,sviluppo,azione,sintetico
+too-028,Cerca il numero di telefono dell'ufficio anagrafe di Cosenza,,tool_call,,difficile,test,ricerca esterna,sintetico
+too-029,Accendi le luci del salotto al 40%,,tool_call,,facile,sviluppo,azione su dispositivo,sintetico
+too-030,Estrai il testo da questa foto e salvalo nel gestionale documenti,img:jpg,tool_call,,ambiguo,sviluppo,OCR + azione: ambigua con 'ocr',sintetico
+too-031,Quanto ho speso questo mese in carburante secondo il gestionale?,,tool_call,,facile,sviluppo,interrogazione di dati,sintetico
+too-032,Fammi un preventivo con il listino aggiornato per 40 sedie e 10 tavoli,,tool_call,,difficile,test,serve il listino,sintetico
+too-033,Chi è libero giovedì pomeriggio nel team?,,tool_call,,facile,sviluppo,interrogazione calendario,sintetico
+too-034,Controlla lo stato della spedizione 1Z999AA10123456784,,tool_call,,facile,sviluppo,dato esterno,sintetico
+too-035,Registra 45 euro di spese per il taxi di ieri,,tool_call,,facile,sviluppo,azione,sintetico
+too-036,Dimmi se la stanza riunioni A è libera adesso,,tool_call,,facile,test,dato aggiornato,sintetico
 age-001,"Estrai il testo da queste tre immagini, traducilo in inglese e fammi una tabella riassuntiva",img:jpg|img:jpg|img:jpg,agent,,facile,escluso,OCR + traduzione + tabella,sintetico
 age-002,Confronta queste due fatture e dimmi le differenze di importo,img:jpg|img:jpg,agent,,facile,escluso,OCR su due documenti + confronto,sintetico
 age-003,Per ogni foto dimmi se è moderabile e descrivi cosa c'è,img:jpg|img:jpg|img:jpg,agent,,facile,escluso,"moderazione + descrizione, per immagine",sintetico

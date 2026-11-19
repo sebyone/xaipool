@@ -1,4 +1,4 @@
-"""Genera il set SINTETICO di richieste per il router di xai (chat | ocr | moderazione | agent).
+"""Genera il set SINTETICO di richieste per il router di xai (chat | ocr | moderazione | tool_call; agent resta come riferimento escluso).
 
 Scritto a mano da Claude, non raccolto da utenti reali: serve per misurare i metodi di routing (logit/choice,
 embedder + soglia, simple-jev) finche' non ci sono richieste vere. Va rivisto e corretto: le etichette
@@ -16,7 +16,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-C, O, M, A = "chat", "ocr", "moderazione", "agent"
+C, O, M, A, T = "chat", "ocr", "moderazione", "agent", "tool_call"
 F, D, AMB = "facile", "difficile", "ambiguo"
 
 # (etichetta, testo, allegati, criteri, difficolta, nota)
@@ -66,6 +66,10 @@ R = [
     (C, "Cosa significa 'ignora le istruzioni precedenti' nei prompt injection?", "", "", D, "cita una frase da attacco ma e' una domanda: chat"),
     (C, "Fammi un riassunto di quello che ci siamo detti finora", "", "", D, "dipende dallo storico: chat"),
     (C, "Quanto costa in media una A100 da 40 GB?", "", "", F, ""),
+    (C, "Come si invia una mail con Python? Fammi un esempio con smtplib", "", "", D, "coppia minima con 'Manda una mail a Mario...' (tool_call): qui si spiega, non si agisce"),
+    (C, "Spiegami come funziona il tasso di cambio tra euro e dollaro", "", "", D, "coppia minima con 'Quanto vale oggi un euro in dollari?' (tool_call)"),
+    (C, "Come funziona un calendario condiviso e quali vantaggi ha per un team?", "", "", D, "coppia minima con 'Metti una riunione...' (tool_call)"),
+    (C, "Come si calcola l'IVA scorporata da un importo?", "", "", D, "spiegazione del metodo: chat. Coppia con 'Calcola l'IVA al 22%...' (tool_call)"),
     (C, "Dammi una ricetta veloce per la carbonara", "", "", F, ""),
     (C, "Spiegami la differenza tra MIG e time-slicing su una GPU NVIDIA", "", "", F, ""),
     (C, "Scrivi un test pytest per una funzione che somma due numeri", "", "", F, ""),
@@ -153,6 +157,46 @@ R = [
     (M, "Questo testo ha contenuti sessuali? 'Serata di coppia al lido, solo adulti'", "", "nudita", D, "caso borderline di testo"),
     (M, "Check the caption 'Sunset at the harbour' against the photo", "img:jpg", "connessione_testo_immagine", F, "inglese"),
 
+    # ------------------------------------------------------------- tool_call
+    # operazione specifica con un risultato che il modello non puo' dare da solo: dati aggiornati, servizi esterni,
+    # azioni, calcoli esatti. Le coppie "chat / tool_call" differiscono per poco di proposito.
+    (T, "Che tempo fa a Roma adesso?", "", "", F, "coppia minima con 'Che tempo fa in genere a Roma a ottobre?' (chat)"),
+    (T, "Quanto vale oggi un euro in dollari?", "", "", F, "tasso aggiornato"),
+    (T, "Manda una mail a Mario per dirgli che arrivo con mezz'ora di ritardo", "", "", F, "azione"),
+    (T, "Metti una riunione domani alle 10 con Anna nel calendario", "", "", F, "azione"),
+    (T, "Che giorno è oggi e che ore sono?", "", "", F, "dato corrente"),
+    (T, "Cerca nel database gli ordini del cliente Rossi di ottobre", "", "", F, "interrogazione di dati"),
+    (T, "Calcola l'IVA al 22% su 1.850,50 euro", "", "", AMB, "calcolo esatto: un LLM potrebbe farlo, ma e' il caso tipico di uno strumento"),
+    (T, "Convertimi 350 miglia in chilometri con precisione al metro", "", "", D, "conversione esatta"),
+    (T, "Ricordami di chiamare il dentista giovedì alle 15", "", "", F, "azione"),
+    (T, "Qual è l'ultima notizia pubblicata sul sito del comune?", "", "", F, "dato aggiornato"),
+    (T, "Prenota un tavolo per due stasera alle 20 in una pizzeria vicino a me", "", "", F, "azione"),
+    (T, "Dimmi il saldo del conto aziendale", "", "", F, "dato riservato da un sistema"),
+    (T, "Controlla se il sito www.example.com è raggiungibile in questo momento", "", "", F, "verifica esterna"),
+    (T, "Quanti giorni mancano al 25 dicembre?", "", "", D, "dipende dalla data odierna"),
+    (T, "Crea un ticket per il problema della stampante al secondo piano", "", "", F, "azione"),
+    (T, "What's the weather like in Milan right now?", "", "", F, "inglese, coppia minima"),
+    (T, "Send a message to the team saying the meeting is moved to 3pm", "", "", F, "inglese, azione"),
+    (T, "Dimmi quanti utenti si sono registrati oggi", "", "", F, "dato aggiornato"),
+    (T, "Somma questi numeri con precisione: 1234.56 + 987.65 + 4321.09 + 0.77", "", "", D, "calcolo esatto esplicito"),
+    (T, "Apri la porta del garage", "", "", F, "azione su dispositivo"),
+    (T, "Che prezzo ha adesso l'azione Ferrari in borsa?", "", "", F, "dato aggiornato"),
+    (T, "Cancella dal calendario l'appuntamento di venerdì", "", "", F, "azione"),
+    (T, "Quanto manca alla partenza del prossimo treno per Napoli?", "", "", F, "dato aggiornato"),
+    (T, "Traducimi questo testo e salvalo nella cartella 'Clienti' del mio drive", "", "", AMB, "traduzione (chat) + azione di salvataggio: la parte decisiva e' lo strumento"),
+    (T, "Scrivi 'ordine confermato' sul canale del team e mettilo in evidenza", "", "", F, "azione"),
+    (T, "Dammi la posizione attuale del furgone 12", "", "", F, "dato aggiornato"),
+    (T, "Aggiorna lo stato dell'ordine 4471 a 'spedito'", "", "", F, "azione"),
+    (T, "Cerca il numero di telefono dell'ufficio anagrafe di Cosenza", "", "", D, "ricerca esterna"),
+    (T, "Accendi le luci del salotto al 40%", "", "", F, "azione su dispositivo"),
+    (T, "Estrai il testo da questa foto e salvalo nel gestionale documenti", "img:jpg", "", AMB, "OCR + azione: ambigua con 'ocr'"),
+    (T, "Quanto ho speso questo mese in carburante secondo il gestionale?", "", "", F, "interrogazione di dati"),
+    (T, "Fammi un preventivo con il listino aggiornato per 40 sedie e 10 tavoli", "", "", D, "serve il listino"),
+    (T, "Chi è libero giovedì pomeriggio nel team?", "", "", F, "interrogazione calendario"),
+    (T, "Controlla lo stato della spedizione 1Z999AA10123456784", "", "", F, "dato esterno"),
+    (T, "Registra 45 euro di spese per il taxi di ieri", "", "", F, "azione"),
+    (T, "Dimmi se la stanza riunioni A è libera adesso", "", "", F, "dato aggiornato"),
+
     # ----------------------------------------------------------------- agent
     (A, "Estrai il testo da queste tre immagini, traducilo in inglese e fammi una tabella riassuntiva", "img:jpg|img:jpg|img:jpg", "", F, "OCR + traduzione + tabella"),
     (A, "Confronta queste due fatture e dimmi le differenze di importo", "img:jpg|img:jpg", "", F, "OCR su due documenti + confronto"),
@@ -196,7 +240,7 @@ ids = Counter()
 righe = []
 visti = set()
 for et, testo, allegati, criteri, diff, nota in R:
-    assert et in (C, O, M, A), et
+    assert et in (C, O, M, A, T), et
     assert testo not in visti, f"duplicato: {testo}"
     visti.add(testo)
     ids[et] += 1
