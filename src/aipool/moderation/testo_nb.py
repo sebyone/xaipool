@@ -1,5 +1,6 @@
 import logging
 import re
+import sys
 from pathlib import Path
 
 import joblib
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 REJECT_LABEL = "bad"           # il dataset ha "ok" e "bad"
 
+from aipool.moderation import normalizza
 from aipool.moderation.normalizza import normalize  # noqa: F401  (ri-esportata)
 
 SENTENCE = re.compile(r"[.!?;:\n]+")
@@ -64,9 +66,17 @@ def build_model() -> object:
         MultinomialNB())
 
 
+def _alias_modulo_aiasm():
+    """Il joblib addestrato in aiasm referenzia `naive_bayes.normalize` (il preprocessore dei TF-IDF): qui la
+    funzione sta in `normalizza`. Si registra il vecchio nome perche' il pickle si risolva senza riaddestrare."""
+    sys.modules.setdefault("naive_bayes", normalizza)
+
+
 class NaiveBayes:
 
     def __init__(self, stored_model_path=None):
+        if stored_model_path:
+            _alias_modulo_aiasm()
         self.model = joblib.load(stored_model_path) if stored_model_path else None
         if self.model is None:
             self.model = build_model()
