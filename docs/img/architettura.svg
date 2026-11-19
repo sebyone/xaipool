@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="660" viewBox="0 0 1100 660" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="660" fill="#ffffff"/>
+  <text x="30" y="40" font-size="22" font-weight="700" fill="#0f172a">Architettura del Model Pool</text>
+  <text x="30" y="62" font-size="13" fill="#64748b">Componenti, comunicazioni e assegnazione della GPU</text>
+
+  <!-- client -->
+  <rect x="30" y="245" width="190" height="120" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="125" y="285" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">App aziendali</text>
+  <text x="125" y="307" font-size="12.5" fill="#334155" text-anchor="middle">macchina client</text>
+  <text x="125" y="325" font-size="12.5" fill="#334155" text-anchor="middle">192.168.2.231</text>
+  <text x="125" y="347" font-size="11.5" fill="#64748b" text-anchor="middle">subnet 192.168.2.0/24</text>
+
+  <!-- server -->
+  <rect x="255" y="80" width="820" height="555" rx="14" fill="#fbfdff" stroke="#64748b" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="275" y="106" font-size="14" font-weight="700" fill="#0f172a">Server "zeus" · 192.168.4.2</text>
+  <text x="275" y="124" font-size="12" fill="#64748b">ogni componente è un servizio systemd con riavvio automatico</text>
+
+  <!-- gateway -->
+  <rect x="285" y="245" width="180" height="120" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="375" y="282" font-size="15" font-weight="700" fill="#1e3a8a" text-anchor="middle">Gateway API</text>
+  <text x="375" y="303" font-size="12.5" fill="#1e3a8a" text-anchor="middle">FastAPI · porta 8080</text>
+  <text x="375" y="322" font-size="12" fill="#334155" text-anchor="middle">valida e accoda</text>
+  <text x="375" y="339" font-size="12" fill="#334155" text-anchor="middle">risponde subito (202)</text>
+
+  <!-- redis -->
+  <rect x="515" y="215" width="210" height="180" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="620" y="248" font-size="15" font-weight="700" fill="#7f1d1d" text-anchor="middle">Redis</text>
+  <text x="620" y="268" font-size="12" fill="#7f1d1d" text-anchor="middle">message broker</text>
+  <text x="532" y="296" font-size="12" fill="#334155">• una coda per modello (FIFO)</text>
+  <text x="532" y="316" font-size="12" fill="#334155">• stato e risultati (scadenza 1 h)</text>
+  <text x="532" y="336" font-size="12" fill="#334155">• immagini in transito</text>
+  <text x="532" y="356" font-size="12" fill="#334155">• task in corso (recupero crash)</text>
+  <text x="532" y="376" font-size="12" fill="#334155">• heartbeat dei worker</text>
+
+  <!-- workers -->
+  <rect x="775" y="140" width="280" height="72" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="790" y="164" font-size="14" font-weight="700" fill="#4c1d95">Manager vLLM · "large"</text>
+  <text x="790" y="183" font-size="12" fill="#334155">Mistral-Nemo 12B · Qwen3.5 9B</text>
+  <text x="790" y="201" font-size="11.5" fill="#6d28d9">un modello alla volta · MIG 3g.20gb</text>
+  <rect x="775" y="225" width="280" height="72" rx="10" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.8"/>
+  <text x="790" y="249" font-size="14" font-weight="700" fill="#581c87">Manager vLLM · "small"</text>
+  <text x="790" y="268" font-size="12" fill="#334155">GLM-OCR · SmolVLM · nano-scraper</text>
+  <text x="790" y="286" font-size="11.5" fill="#7e22ce">un modello alla volta · MIG 2g.10gb</text>
+  <rect x="775" y="310" width="280" height="72" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="790" y="334" font-size="14" font-weight="700" fill="#14532d">Worker PyTorch · "contax"</text>
+  <text x="790" y="353" font-size="12" fill="#334155">YOLOv8l · micro-batching</text>
+  <text x="790" y="371" font-size="11.5" fill="#15803d">pooling della VRAM · MIG 2g.10gb</text>
+  <rect x="775" y="395" width="280" height="72" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="790" y="419" font-size="14" font-weight="700" fill="#78350f">Worker API esterne · opzionale</text>
+  <text x="790" y="438" font-size="12" fill="#334155">Claude · GPT · altri provider</text>
+  <text x="790" y="456" font-size="11.5" fill="#b45309">nessuna GPU · verso Internet (HTTPS)</text>
+
+  <!-- arrows -->
+  <line x1="220" y1="305" x2="281" y2="305" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="250" y="292" font-size="11" fill="#475569" text-anchor="middle">HTTP</text>
+
+  <line x1="465" y1="290" x2="511" y2="290" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="488" y="280" font-size="10.5" fill="#475569" text-anchor="middle">accoda</text>
+  <line x1="511" y1="325" x2="469" y2="325" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="488" y="343" font-size="10.5" fill="#475569" text-anchor="middle">risultato</text>
+
+  <line x1="725" y1="250" x2="771" y2="176" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+  <line x1="725" y1="290" x2="771" y2="261" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+  <line x1="725" y1="330" x2="771" y2="346" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+  <line x1="725" y1="370" x2="771" y2="431" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- GPU -->
+  <text x="285" y="497" font-size="14" font-weight="700" fill="#0f172a">GPU 0 · NVIDIA A100 40 GB · partizionata con MIG (isolamento hardware)</text>
+  <rect x="285" y="510" width="295" height="70" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="432" y="540" font-size="14" font-weight="700" fill="#4c1d95" text-anchor="middle">3g.20gb · 20 GB</text>
+  <text x="432" y="560" font-size="12" fill="#4c1d95" text-anchor="middle">istanza "large"</text>
+  <rect x="584" y="510" width="146" height="70" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="657" y="540" font-size="13" font-weight="700" fill="#14532d" text-anchor="middle">2g.10gb · 10 GB</text>
+  <text x="657" y="560" font-size="12" fill="#14532d" text-anchor="middle">"contax"</text>
+  <rect x="734" y="510" width="146" height="70" rx="6" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.8"/>
+  <text x="807" y="540" font-size="13" font-weight="700" fill="#581c87" text-anchor="middle">2g.10gb · 10 GB</text>
+  <text x="807" y="560" font-size="12" fill="#581c87" text-anchor="middle">"small"</text>
+
+  <rect x="900" y="510" width="155" height="70" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="977" y="538" font-size="13" font-weight="700" fill="#334155" text-anchor="middle">GPU 1 · A100 40 GB</text>
+  <text x="977" y="558" font-size="12" fill="#64748b" text-anchor="middle">fuori dal pool</text>
+  <text x="977" y="574" font-size="11" fill="#64748b" text-anchor="middle">(fine-tuning)</text>
+
+  <text x="285" y="608" font-size="12" fill="#475569">I worker prelevano i task da Redis e vi scrivono i risultati: gateway e worker non si parlano mai direttamente.</text>
+  <text x="285" y="626" font-size="12" fill="#475569">I colori collegano ogni worker locale alla sua istanza MIG; il worker API esterne non usa la GPU.</text>
+</svg>

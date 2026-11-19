@@ -44,7 +44,10 @@ class YoloModel(VisionModel):
 
     @torch.inference_mode()
     def infer_batch(self, blobs: list[bytes]) -> list[dict]:
-        from ultralytics.utils.ops import non_max_suppression
+        try:
+            from ultralytics.utils.nms import non_max_suppression  # ultralytics recenti (verificato su 8.4.178)
+        except ImportError:
+            from ultralytics.utils.ops import non_max_suppression
 
         imgs, meta = [], []
         for b in blobs:
@@ -64,7 +67,7 @@ class YoloModel(VisionModel):
         for d, (r, left, top, w, h) in zip(dets, meta):
             d = d.float().cpu().numpy()
             items = []
-            for x1, y1, x2, y2, conf, cls in d:
+            for x1, y1, x2, y2, conf, cls in d[:, :6]:  # le versioni recenti possono aggiungere colonne extra
                 box = [(x1 - left) / r, (y1 - top) / r, (x2 - left) / r, (y2 - top) / r]
                 box = [float(np.clip(box[0], 0, w)), float(np.clip(box[1], 0, h)),
                        float(np.clip(box[2], 0, w)), float(np.clip(box[3], 0, h))]

@@ -28,10 +28,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="AI Model Pool", version=__version__, lifespan=lifespan)
 
 
-def _model(name: str, engine: str):
+def _model(name: str, *engines: str):
     m = cfg.models.get(name)
-    if m is None or m.engine != engine:
-        valid = [n for n, x in cfg.models.items() if x.engine == engine]
+    if m is None or m.engine not in engines:
+        valid = [n for n, x in cfg.models.items() if x.engine in engines]
         raise HTTPException(404, f"modello '{name}' non disponibile per questo endpoint; validi: {valid}")
     return m
 
@@ -43,11 +43,12 @@ async def _check_backpressure(r, queue: str):
 
 @app.post("/llm/{model}", status_code=202)
 async def submit_llm(model: str, body: dict = Body(...)):
-    """Body in formato OpenAI chat completions (messages, max_tokens, ...). Vale anche per GLM-OCR / VLM."""
-    m = _model(model, "vllm")
+    """Body in formato OpenAI chat completions (messages, max_tokens, ...). Vale per i modelli locali (vLLM,
+    anche GLM-OCR / VLM) e per quelli di provider esterni (engine external): stessa API, stesse code."""
+    m = _model(model, "vllm", "external")
     r = app.state.r
     await _check_backpressure(r, m.queue)
-    task_id = await enqueue(r, app.state.rb, model=model, instance=m.instance, queue=m.queue,
+    task_id = await enqueue(r, app.state.rb, model=model, instance=m.instance or "external", queue=m.queue,
                             payload=json.dumps(body))
     return {"task_id": task_id, "status": "queued"}
 

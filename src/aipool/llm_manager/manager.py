@@ -4,7 +4,8 @@ Politica di scheduling:
   1. serve le code del modello corrente;
   2. se il modello corrente non ha lavoro e un altro modello e' in coda -> switch;
   3. se un altro modello aspetta piu' di max_wait_s, smette di dispatchare, drena l'inflight e fa switch;
-  4. se nessuno ha lavoro per idle_timeout_s il processo vLLM viene fermato (VRAM liberata).
+  4. di default il modello resta caricato anche se inattivo (risposta immediata alla richiesta successiva);
+     solo se il modello ha idle_timeout_s, dopo quel tempo senza lavoro vLLM viene fermato.
 """
 import asyncio
 import json
@@ -159,7 +160,8 @@ class LlmManager:
                 await self._switch_to(max(others, key=others.get))
                 continue
             idle_for = time.monotonic() - self.last_activity
-            if self.inflight == 0 and not ages and idle_for > self.models[self.current].idle_timeout_s:
+            idle_timeout = self.models[self.current].idle_timeout_s
+            if self.inflight == 0 and not ages and idle_timeout and idle_for > idle_timeout:
                 log.info("idle timeout: scarico %s", self.current)
                 await self._stop()
             await asyncio.sleep(0.05)

@@ -31,6 +31,18 @@ class VllmCfg(BaseModel):
     extra_args: list[str] = Field(default_factory=list)
 
 
+class ExternalCfg(BaseModel):
+    """Modello servito da un provider esterno, con la stessa API del pool."""
+    provider: Literal["anthropic", "openai"]  # openai = qualsiasi endpoint compatibile OpenAI chat completions
+    model: str                                # id del modello presso il provider
+    api_key_env: str                          # variabile d'ambiente con la chiave (file .secrets)
+    base_url: str | None = None               # obbligatorio per openai; per anthropic il default dell'SDK
+    max_concurrency: int = 8
+    timeout_s: float = 300
+    max_tokens: int = 16000                   # usato se la richiesta non specifica max_tokens
+    effort: str | None = None                 # solo anthropic: low / medium / high / xhigh / max
+
+
 class InstanceCfg(BaseModel):
     profile: str
     vllm_gpu_memory_utilization: float = 0.90
@@ -39,14 +51,15 @@ class InstanceCfg(BaseModel):
 
 class ModelCfg(BaseModel):
     name: str = ""
-    instance: str
-    engine: Literal["vllm", "torch"]
-    path: str
-    idle_timeout_s: int = 300
+    instance: str | None = None  # istanza MIG; non serve per engine external
+    engine: Literal["vllm", "torch", "external"]
+    path: str | None = None  # pesi in /mnt/models; non serve per engine external
+    idle_timeout_s: int | None = None  # None/0: resta in VRAM finche' l'istanza non serve a un altro modello
     max_wait_s: int = 60
     est_vram_gb: float = 1.0
     batch: BatchCfg = Field(default_factory=BatchCfg)
     vllm: VllmCfg = Field(default_factory=VllmCfg)
+    external: ExternalCfg | None = None
     options: dict[str, Any] = Field(default_factory=dict)
 
     @property
@@ -79,6 +92,13 @@ def load_config(path: str | None = None) -> Config:
     cfg = Config(**data)
     for name, m in cfg.models.items():
         m.name = name
-        if m.instance not in cfg.instances:
+        if m.engine == "external":
+            if m.external is None:
+                raise ValueError(f"model '{name}': engine external richiede la sezione 'external'")
+            if m.external.provider == "openai" and not m.external.base_url:
+                raise ValueError(f"model '{name}': provider openai richiede base_url")
+        elif m.instance not in cfg.instances:
             raise ValueError(f"model '{name}': istanza sconosciuta '{m.instance}'")
+        elif not m.path:
+            raise ValueError(f"model '{name}': manca path")
     return cfg

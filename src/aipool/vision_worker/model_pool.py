@@ -3,7 +3,8 @@
 Regole:
   - acquire(name): se il modello non e' residente fa eviction LRU degli altri finche' lo stima (est_vram_gb)
     entra nel budget, poi lo carica;
-  - unload_idle(): scarica i modelli inutilizzati da piu' di idle_timeout_s;
+  - unload_idle(): scarica i modelli inutilizzati da piu' di idle_timeout_s (solo se impostato: di default
+    un modello resta in VRAM finche' lo spazio non serve a un altro);
   - ogni unload passa da free_cuda_memory() e verifica che la memoria allocata sia tornata al valore atteso,
     altrimenti solleva VramLeak (il worker si riavvia: e' l'unico rimedio sicuro a una perdita).
 """
@@ -98,7 +99,8 @@ class ModelPool:
     def unload_idle(self) -> None:
         now = time.monotonic()
         for n in list(self.loaded):
-            if now - self.last_used[n] > self.cfgs[n].idle_timeout_s:
+            timeout = self.cfgs[n].idle_timeout_s
+            if timeout and now - self.last_used[n] > timeout:
                 log.info("idle timeout: scarico %s", n)
                 self.unload(n)
 

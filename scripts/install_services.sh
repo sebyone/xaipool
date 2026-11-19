@@ -26,6 +26,8 @@ Environment=PYTHONPATH=$APP/src
 Environment=PYTHONUNBUFFERED=1
 Environment=AIPOOL_CONFIG=$APP/config/models_config.yaml
 Environment=REDIS_URL=redis://127.0.0.1:6379/0
+# chiavi delle API esterne (opzionale, mai in git): ANTHROPIC_API_KEY=..., OPENAI_API_KEY=...
+EnvironmentFile=-$APP/.secrets
 ExecStart=$start
 Restart=always
 RestartSec=5
@@ -55,6 +57,7 @@ unit gateway     "API gateway"          gateway "$APP/venv/gateway/bin/uvicorn a
 unit llm-large   "vLLM istanza large"   llm     "$APP/venv/llm/bin/python -m aipool.llm_manager.main --instance large"        MIG_LARGE
 unit llm-small   "vLLM istanza small"   llm     "$APP/venv/llm/bin/python -m aipool.llm_manager.main --instance small"        MIG_SMALL
 unit vision      "Vision worker contax" vision  "$APP/venv/vision/bin/python -m aipool.vision_worker.main --instance contax" MIG_CONTAX
+unit external    "Modelli API esterne"  gateway "$APP/venv/gateway/bin/python -m aipool.external.main"
 
 # unit di layout precedenti (istanza ocr, vision-yolo): fermate e rimosse
 for old in ocr-vllm ocr-torch vision-yolo; do
@@ -63,4 +66,4 @@ for old in ocr-vllm ocr-torch vision-yolo; do
 done
 
 systemctl daemon-reload
-systemctl enable --now aipool-mig aipool-gateway aipool-llm-large aipool-llm-small aipool-vision
+systemctl enable --now aipool-mig aipool-gateway aipool-llm-large aipool-llm-small aipool-vision aipool-external

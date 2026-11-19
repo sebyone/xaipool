@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import asyncio
 import logging
 import os
 import signal
+import socket
 import time
 from pathlib import Path
 
@@ -34,9 +37,17 @@ def build_cmd(mc: ModelCfg, inst: InstanceCfg, port: int) -> list[str]:
     return cmd + v.extra_args
 
 
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
 class VllmProcess:
-    def __init__(self, mc: ModelCfg, inst: InstanceCfg, port: int = 8000):
-        self.mc, self.inst, self.port = mc, inst, port
+    def __init__(self, mc: ModelCfg, inst: InstanceCfg, port: int | None = None):
+        # porta libera scelta dal sistema: senza container tutti i vLLM condividono 127.0.0.1,
+        # una porta fissa farebbe parlare un manager con il vLLM di un'altra istanza
+        self.mc, self.inst, self.port = mc, inst, port or _free_port()
         self.proc: asyncio.subprocess.Process | None = None
 
     @property

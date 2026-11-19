@@ -33,6 +33,7 @@ SERVICES = {
     "llm-large": "aipool-llm-large",
     "llm-small": "aipool-llm-small",
     "vision": "aipool-vision",
+    "external": "aipool-external",
     "mig": "aipool-mig",
 }
 TTY = sys.stdout.isatty()

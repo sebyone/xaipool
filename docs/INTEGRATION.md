@@ -15,7 +15,7 @@ Le due macchine stanno su subnet diverse (`192.168.4.x` e `192.168.2.x`).
   sudo ufw allow from 192.168.2.231 to any port 8080 proto tcp
   ```
 - Verifica dal client: `curl http://192.168.4.2:8080/status`
-- **Redis (6379) e vLLM (8000) non vanno esposti**: sono interni al server. Le app parlano solo con la porta 8080.
+- **Redis (6379) e i processi vLLM non vanno esposti**: sono interni al server (vLLM ascolta solo su 127.0.0.1, su una porta scelta all'avvio). Le app parlano solo con la porta 8080.
 - **Non c'è autenticazione.** La protezione è il firewall. Se serve di più, va aggiunta al gateway.
 
 ## 2. Modelli disponibili
@@ -28,9 +28,10 @@ Le due macchine stanno su subnet diverse (`192.168.4.x` e `192.168.2.x`).
 | `nano_scraper` | `/llm/nano_scraper` | Qwen2.5-0.5B + LoRA |
 | `glm_ocr` | `/llm/glm_ocr` | OCR/VLM 1B, accetta immagini |
 | `yolo` | `/vision/yolo` | YOLOv8l, detection |
-| `ppocr` | `/vision/ppocr` | PP-OCR, detection + riconoscimento testo |
 
 I nomi sono quelli di `config/models_config.yaml`. Un modello nuovo si raggiunge cambiando solo il nome nell'URL.
+
+**Modelli esterni.** Se sul server sono configurati modelli di provider esterni (es. `claude`, `gpt`), si usano con lo stesso endpoint `/llm/{nome}` e lo stesso formato. Differenze: verso Claude `temperature` e `top_p` vengono ignorati; tool calling e streaming non sono supportati; un rifiuto del modello arriva come task `failed` con il motivo. **I dati inviati a questi modelli escono dall'azienda.**
 
 ## 3. Flusso
 
@@ -79,12 +80,6 @@ curl -X POST http://192.168.4.2:8080/vision/yolo -F "file=@foto.jpg"
 ```json
 {"image_size":[1920,1080],
  "detections":[{"box":[x1,y1,x2,y2],"conf":0.91,"cls":0,"name":"person"}]}
-```
-
-**PPOCR**, `result`:
-```json
-{"image_size":[1920,1080],
- "lines":[{"box":[x1,y1,x2,y2],"text":"...","score":0.97}]}
 ```
 
 Le coordinate `box` sono in pixel dell'immagine originale.
@@ -146,7 +141,7 @@ def vision(model: str, path: str) -> dict:
 2. Passare da chiamata sincrona a **invio + polling** (usare le funzioni sopra).
 3. Per gli LLM mantenere il formato OpenAI; leggere il testo da `result.choices[0].message.content`.
 4. Rimuovere ogni uso di `stream=true`.
-5. Aggiornare i parser dei risultati YOLO/PPOCR ai formati della sezione 5.
+5. Aggiornare i parser dei risultati YOLO al formato della sezione 5.
 6. Gestire `failed`, `429` e i timeout (sezione 7).
 7. Non assumere che il risultato sia disponibile oltre 1 ora.
 8. Se un'app gira in un browser e chiama direttamente il gateway, serve configurare CORS sul gateway (ora non c'è). Le chiamate server-to-server non lo richiedono.

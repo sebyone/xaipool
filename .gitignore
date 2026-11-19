@@ -1,6 +1,7 @@
 # ambienti e stato locale del server
 venv/
 .env
+.secrets
 __pycache__/
 *.pyc
 *.bak
