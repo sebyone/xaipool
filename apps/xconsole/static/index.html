@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XAI console</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#16181d;--muted:#667085;--line:#e3e6eb;--accent:#3b5bdb;--accent-ink:#fff;
+  --user:#e8edff;--bot:#f1f3f5;--ok:#1b7f3b;--warn:#b25e09;--bad:#c0262d;--code:#f4f5f7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--panel:#171a21;--ink:#e8eaee;--muted:#98a2b3;
+  --line:#2a2f3a;--accent:#7b93ff;--accent-ink:#0f1115;--user:#26305a;--bot:#202531;--ok:#4cc977;--warn:#f0a04b;--bad:#ff7b7f;--code:#11141a}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0}.badge{font-size:12px;color:var(--muted)}
+.layout{display:flex;flex:1;min-height:0}
+nav{width:176px;padding:12px 8px;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:4px}
+nav button{text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;font:inherit}
+nav button.on{background:var(--user);font-weight:600}nav button:hover{background:var(--bot)}
+main{flex:1;min-width:0;overflow:auto;padding:16px}
+.panel{display:none;max-width:980px;margin:0 auto}.panel.on{display:block}
+h2{font-size:16px;margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+textarea{width:100%;resize:vertical;min-height:70px}
+button.p{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button.p:disabled{opacity:.5;cursor:default}button.s{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.chat{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:360px}
+.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 12px}
+.m{max-width:82%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}
+.m.user{align-self:flex-end;background:var(--user)}.m.bot{align-self:flex-start;background:var(--bot)}
+.m .meta{display:block;color:var(--muted);font-size:11px;margin-top:6px}.m img{max-width:220px;border-radius:8px;display:block;margin-bottom:6px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--bot);border-radius:999px;padding:3px 10px;font-size:12px;margin:0 6px 6px 0}
+.chip b{cursor:pointer;color:var(--muted)}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+pre{background:var(--code);border-radius:8px;padding:10px;overflow:auto;margin:6px 0;white-space:pre-wrap;word-wrap:break-word;font:12px/1.4 ui-monospace,Menlo,monospace}
+details summary{cursor:pointer;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--accent);min-width:2px}.barbox{background:var(--bot);border-radius:4px;width:240px}
+.step{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.step:last-child{border:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--muted);flex:none}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.run{background:var(--accent)}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--accent)}
+.note{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>XAI console</h1><span class="badge" id="stato">connessione al pool…</span>
+  <span style="flex:1"></span><span class="badge">le conversazioni restano nel browser: il server non salva nulla</span></header>
+<div class="layout">
+<nav id="nav"></nav>
+<main>
+
+<section class="panel" id="p-chat">
+  <h2>Chat</h2><p class="sub">Senza stato sul server: a ogni messaggio si invia l'intera conversazione. Con l'instradamento attivo il classificatore sceglie fra chat, OCR e moderazione.</p>
+  <div class="card chat">
+    <div class="row" style="margin-bottom:8px">
+      <label>Modello <select id="c-modello"></select></label>
+      <label><input type="checkbox" id="c-auto"> instrada automaticamente</label>
+      <span style="flex:1"></span><button class="s" id="c-nuova">Nuova chat</button>
+    </div>
+    <div class="msgs" id="c-msgs"></div>
+    <div id="c-chips"></div>
+    <div class="row" style="align-items:flex-end">
+      <textarea id="c-testo" rows="2" placeholder="Scrivi un messaggio… (Invio per inviare, Maiusc+Invio per andare a capo)" style="flex:1;min-height:44px"></textarea>
+      <button class="s" id="c-alleg">Allega</button><button class="p" id="c-invia">Invia</button>
+      <input type="file" id="c-file" multiple accept="image/*,.pdf" hidden>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-ocr">
+  <h2>OCR</h2><p class="sub">Testo di immagini e PDF. Dei PDF si usa il testo nativo; le scansioni passano dall'OCR del pool.</p>
+  <div class="card"><div class="drop" id="o-drop">Trascina qui immagini o PDF, oppure clicca</div><input type="file" id="o-file" multiple accept="image/*,.pdf" hidden>
+    <div id="o-chips" style="margin-top:8px"></div>
+    <div class="row"><label>Modello OCR <select id="o-modello"></select></label><label><input type="checkbox" id="o-forza"> forza OCR anche con testo nativo</label>
+    <button class="p" id="o-vai">Estrai testo</button></div></div>
+  <div id="o-out"></div>
+</section>
+
+<section class="panel" id="p-mod">
+  <h2>Moderazione</h2><p class="sub">Testo, immagine o entrambi. Con la cascata del pool (<code>/moderate</code>) usa regole, classificatori e giudizio; altrimenti il solo giudizio LLM.</p>
+  <div class="card"><textarea id="m-testo" placeholder="Testo da verificare (opzionale)"></textarea>
+    <div class="drop" id="m-drop" style="margin-top:8px">Immagini (opzionale)</div><input type="file" id="m-file" multiple accept="image/*" hidden>
+    <div id="m-chips" style="margin:8px 0"></div><button class="p" id="m-vai">Modera</button></div>
+  <div id="m-out"></div>
+</section>
+
+<section class="panel" id="p-cls">
+  <h2>Classificatore</h2><p class="sub">Che tipo di richiesta è: testo e metadati degli allegati (mai i pixel).</p>
+  <div class="card"><textarea id="k-testo" placeholder="Richiesta dell'utente"></textarea>
+    <div class="row" style="margin-top:8px"><label>Allegati <select id="k-all"><option value="">nessuno</option><option value="img:jpg">1 immagine</option>
+      <option value="img:jpg|img:jpg|img:jpg">3 immagini</option><option value="pdf">1 PDF</option><option value="pdf|pdf">2 PDF</option></select></label>
+      <button class="p" id="k-vai">Classifica</button></div></div>
+  <div id="k-out"></div>
+</section>
+
+<section class="panel" id="p-sp">
+  <h2>Spese per mese</h2><p class="sub">Pipeline: pagine → OCR → estrazione con schema JSON → controlli → somma nel codice → descrizione. Carica fatture o scontrini (PDF o immagini).</p>
+  <div class="card"><div class="drop" id="s-drop">Trascina qui i documenti, oppure clicca</div><input type="file" id="s-file" multiple accept="image/*,.pdf" hidden>
+    <div id="s-chips" style="margin-top:8px"></div>
+    <div class="row"><label>OCR <select id="s-ocr"></select></label><label>LLM <select id="s-llm"></select></label></div>
+    <textarea id="s-note" rows="2" placeholder="Indicazioni opzionali (es. 'considera il mese della data di scadenza')" style="margin-top:8px"></textarea>
+    <p class="note">Il primo uso di un modello non ancora caricato sul pool può richiedere circa un minuto (cambio di modello).</p>
+    <button class="p" id="s-vai">Avvia pipeline</button></div>
+  <div class="card" id="s-steps" style="display:none"></div><div id="s-res"></div>
+</section>
+
+</main></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}
+  for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(String(c)));return e}
+const fmtMs=s=>s<1?`${Math.round(s*1000)} ms`:`${s.toFixed(1)} s`;
+let CAP=null;
+
+/* ---- navigazione ---- */
+const PANNELLI=[["chat","Chat"],["ocr","OCR"],["mod","Moderazione"],["cls","Classificatore"],["sp","Spese per mese"]];
+for(const[id,nome]of PANNELLI)$("#nav").append(el("button",{"data-p":id,onclick:()=>mostra(id)},nome));
+function mostra(id){document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+id));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===id));history.replaceState(null,"","#"+id)}
+mostra((location.hash||"#chat").slice(1)||"chat");
+
+/* ---- API ---- */
+async function api(path,opt={}){const r=await fetch(path,opt);if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(m)}return r.json()}
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+function badgeLoaded(m){return CAP&&CAP.caricati.includes(m)?"":" (da caricare)"}
+function riempi(sel,voci,pref){sel.replaceChildren(...voci.map(m=>el("option",{value:m},m+badgeLoaded(m))));if(pref&&voci.includes(pref))sel.value=pref}
+
+async function avvio(){
+  try{CAP=await api("/api/capacita")}catch(e){$("#stato").textContent="pool non raggiungibile: "+e.message;return}
+  $("#stato").textContent=`pool ${CAP.pool} · caricati: ${CAP.caricati.join(", ")||"—"} · /classify ${CAP.classify?"sì":"no"} · /moderate ${CAP.moderate?"sì":"no"}`;
+  riempi($("#c-modello"),CAP.llm,CAP.predefiniti.chat);riempi($("#o-modello"),CAP.llm,CAP.predefiniti.ocr);
+  riempi($("#s-ocr"),CAP.llm,CAP.predefiniti.ocr);riempi($("#s-llm"),CAP.llm,CAP.predefiniti.chat);
+}
+avvio();
+
+/* ---- allegati (chip + drop) ---- */
+function raccoglitore(inputSel,chipsSel,dropSel){
+  const stato={files:[]};const inp=$(inputSel),chips=$(chipsSel);
+  const disegna=()=>chips.replaceChildren(...stato.files.map((f,i)=>el("span",{class:"chip"},f.name,el("b",{onclick:()=>{stato.files.splice(i,1);disegna()}},"×"))));
+  const aggiungi=l=>{stato.files.push(...l);disegna()};inp.addEventListener("change",()=>{aggiungi([...inp.files]);inp.value=""});
+  if(dropSel){const d=$(dropSel);d.addEventListener("click",()=>inp.click());d.addEventListener("dragover",e=>{e.preventDefault();d.classList.add("over")});
+    d.addEventListener("dragleave",()=>d.classList.remove("over"));d.addEventListener("drop",e=>{e.preventDefault();d.classList.remove("over");aggiungi([...e.dataTransfer.files])})}
+  stato.apri=()=>inp.click();stato.svuota=()=>{stato.files=[];disegna()};return stato}
+const AC=raccoglitore("#c-file","#c-chips"),AO=raccoglitore("#o-file","#o-chips","#o-drop"),AM=raccoglitore("#m-file","#m-chips","#m-drop"),AS=raccoglitore("#s-file","#s-chips","#s-drop");
+const toDataUrl=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(f)});
+const formFiles=(files,campo="files",extra={})=>{const fd=new FormData();files.forEach(f=>fd.append(campo,f));for(const[k,v]of Object.entries(extra))fd.append(k,v);return fd};
+const meta=f=>f.type==="application/pdf"||f.name.toLowerCase().endsWith(".pdf")?"pdf:pdf":"img:"+(f.type.split("/")[1]||"jpg");
+
+/* ---- chat ---- */
+let storia=[];            // messaggi OpenAI: e' tutto lo "stato" della conversazione
+function bolla(ruolo,contenuto,metaTxt,imgs=[]){const b=el("div",{class:"m "+ruolo},...imgs.map(u=>el("img",{src:u})),contenuto);
+  if(metaTxt)b.append(el("span",{class:"meta"},metaTxt));$("#c-msgs").append(b);b.scrollIntoView({block:"end"});return b}
+$("#c-nuova").onclick=()=>{storia=[];$("#c-msgs").replaceChildren();AC.svuota()};
+$("#c-alleg").onclick=()=>AC.apri();
+$("#c-testo").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#c-invia").click()}});
+$("#c-invia").onclick=async()=>{
+  const testo=$("#c-testo").value.trim(),files=[...AC.files];if(!testo&&!files.length)return;
+  const btn=$("#c-invia");btn.disabled=true;$("#c-testo").value="";AC.svuota();
+  const imgs=await Promise.all(files.filter(f=>meta(f).startsWith("img")).map(toDataUrl));
+  bolla("user",testo||"(allegati)",files.length?files.map(f=>f.name).join(", "):"",imgs);
+  const attesa=bolla("bot","…");const t0=performance.now();
+  try{
+    let classe="chat",info="";
+    if($("#c-auto").checked){
+      const k=await post("/api/classifica",{testo,allegati:files.map(meta)});classe=k.classe;
+      info=`instradata: ${k.classe}`+(k.probabilita?` (${Math.round(k.confidenza*100)}%${k.incerto?", incerta":""})`:"")+` · ${k.metodo}`}
+    if(classe==="ocr"&&files.length){
+      const r=await api("/api/ocr",{method:"POST",body:formFiles(files,"files",{model:CAP.predefiniti.ocr||"glm_ocr"})});
+      const t=r.documenti.map(d=>`# ${d.nome}\n`+d.pagine.map(p=>`[pagina ${p.pagina}, ${p.origine}]\n${p.testo}`).join("\n\n")).join("\n\n");
+      attesa.textContent=t;storia.push({role:"user",content:testo||"(allegati)"},{role:"assistant",content:t})}
+    else if(classe==="moderazione"){
+      const r=await api("/api/moderazione",{method:"POST",body:formFiles(files.filter(f=>meta(f).startsWith("img")),"files",{testo})});
+      const t=`Esito: ${r.verdetto}\n`+(r.motivo?`Motivo: ${r.motivo}\n`:"")+(r.stadi?r.stadi.map(s=>`- ${s.cosa}: ${s.esito}${s.categoria?" ("+s.categoria+")":""}`).join("\n"):"")+`\n(${r.metodo})`;
+      attesa.textContent=t;storia.push({role:"user",content:testo||"(allegati)"},{role:"assistant",content:t})}
+    else{
+      const parti=[];if(testo)parti.push({type:"text",text:testo});
+      for(const u of imgs)parti.push({type:"image_url",image_url:{url:u}});
+      for(const f of files.filter(f=>meta(f).startsWith("pdf"))){const r=await api("/api/ocr",{method:"POST",body:formFiles([f],"files",{model:CAP.predefiniti.ocr||"glm_ocr"})});
+        parti.push({type:"text",text:`[Documento ${f.name}]\n`+r.documenti.flatMap(d=>d.pagine.map(p=>p.testo)).join("\n")})}
+      storia.push({role:"user",content:parti.length===1&&parti[0].type==="text"?parti[0].text:parti});
+      const r=await post("/api/chat",{model:$("#c-modello").value,messages:storia});
+      storia.push({role:"assistant",content:r.testo});attesa.textContent=r.testo}
+    attesa.append(el("span",{class:"meta"},[info,fmtMs((performance.now()-t0)/1000)].filter(Boolean).join(" · ")))
+  }catch(e){attesa.textContent="Errore: "+e.message;attesa.style.color="var(--bad)";if(storia.length&&storia[storia.length-1].role==="user")storia.pop()}
+  btn.disabled=false};
+
+/* ---- OCR ---- */
+$("#o-vai").onclick=async()=>{const out=$("#o-out");if(!AO.files.length)return;out.replaceChildren(el("p",{class:"note"},"Elaborazione… (un cambio di modello sul pool può richiedere circa un minuto)"));
+  $("#o-vai").disabled=true;const t0=performance.now();
+  try{const r=await api("/api/ocr",{method:"POST",body:formFiles(AO.files,"files",{model:$("#o-modello").value,forza_ocr:$("#o-forza").checked})});
+    out.replaceChildren(...r.avvisi.map(a=>el("p",{class:"warn"},a)),...r.documenti.map(d=>el("div",{class:"card"},el("b",{},d.nome),
+      ...d.pagine.map(p=>el("div",{},el("span",{class:"note"},`pagina ${p.pagina} · ${p.origine}`),el("pre",{},p.testo))))),el("p",{class:"note"},fmtMs((performance.now()-t0)/1000)))
+  }catch(e){out.replaceChildren(el("p",{class:"bad"},e.message))}$("#o-vai").disabled=false};
+
+/* ---- moderazione ---- */
+$("#m-vai").onclick=async()=>{const out=$("#m-out");const testo=$("#m-testo").value;if(!testo.trim()&&!AM.files.length)return;
+  out.replaceChildren(el("p",{class:"note"},"Elaborazione…"));$("#m-vai").disabled=true;
+  try{const r=await api("/api/moderazione",{method:"POST",body:formFiles(AM.files,"files",{testo})});
+    const cls={approva:"ok",rifiuta:"bad",da_validare:"warn",riprova:"warn"}[r.verdetto]||"";
+    out.replaceChildren(el("div",{class:"card"},el("span",{class:"pill "+cls},r.verdetto),el("span",{class:"note"},"  "+r.metodo),
+      r.motivo?el("p",{},"Motivo: ",r.motivo):null,r.nota?el("p",{},r.nota):null,el("details",{},el("summary",{},"Dettaglio"),el("pre",{},JSON.stringify(r,null,2)))))
+  }catch(e){out.replaceChildren(el("p",{class:"bad"},e.message))}$("#m-vai").disabled=false};
+
+/* ---- classificatore ---- */
+$("#k-vai").onclick=async()=>{const out=$("#k-out");const testo=$("#k-testo").value.trim();if(!testo&&!$("#k-all").value)return;
+  out.replaceChildren(el("p",{class:"note"},"Elaborazione…"));$("#k-vai").disabled=true;
+  try{const r=await post("/api/classifica",{testo,allegati:$("#k-all").value?$("#k-all").value.split("|"):[]});
+    const righe=r.probabilita?Object.entries(r.probabilita).sort((a,b)=>b[1]-a[1]).map(([k,v])=>el("tr",{},el("td",{},k),el("td",{},el("div",{class:"barbox"},el("div",{class:"bar",style:`width:${Math.round(v*100)}%`}))),el("td",{},(v*100).toFixed(1)+"%"))):[];
+    out.replaceChildren(el("div",{class:"card"},el("b",{},r.classe),r.incerto?el("span",{class:"pill warn",style:"margin-left:8px"},"incerta"):null,el("span",{class:"note"},"  "+r.metodo),
+      righe.length?el("table",{},...righe):el("p",{class:"note"},"Nessuna probabilità: questo pool non espone /classify.")))
+  }catch(e){out.replaceChildren(el("p",{class:"bad"},e.message))}$("#k-vai").disabled=false};
+
+/* ---- pipeline spese ---- */
+const NOMI={documenti:"1 · Documenti",ocr:"2 · OCR",estrazione:"3 · Estrazione (LLM, schema JSON)",validazione:"4 · Validazione (codice)",aggregazione:"5 · Somma per mese (codice)",descrizione:"6 · Descrizione (LLM)",fine:"Fine"};
+function righeSegn(d){return d.segnalazioni&&d.segnalazioni.length?d.segnalazioni.join(" · "):""}
+$("#s-vai").onclick=async()=>{if(!AS.files.length)return;const steps=$("#s-steps"),res=$("#s-res");steps.style.display="block";steps.replaceChildren();res.replaceChildren();
+  $("#s-vai").disabled=true;const nodi={};
+  const aggiorna=(ev)=>{let n=nodi[ev.step];if(!n){n={dot:el("span",{class:"dot"}),meta:el("span",{class:"note"}),det:el("div",{})};
+      n.root=el("div",{class:"step"},n.dot,el("div",{style:"flex:1"},el("b",{},NOMI[ev.step]||ev.step)," ",n.meta,n.det));nodi[ev.step]=n;steps.append(n.root)}
+    n.dot.className="dot "+({start:"run",ok:"ok",avviso:"warn",errore:"bad"}[ev.stato]||"");n.meta.textContent=`${ev.stato} · ${fmtMs(ev.t)}`+(ev.modello?` · ${ev.modello}`:"");
+    const extra={...ev};["step","stato","t","modello"].forEach(k=>delete extra[k]);
+    if(ev.nota)n.det.replaceChildren(el("div",{class:"note"},ev.nota));
+    if(ev.messaggio)n.det.append(el("div",{class:"bad"},ev.messaggio));
+    if(ev.step==="descrizione"&&ev.testo)n.det.replaceChildren(el("div",{style:"white-space:pre-wrap"},ev.testo));
+    if(ev.stato!=="start"&&Object.keys(extra).length&&ev.step!=="descrizione")n.det.append(el("details",{},el("summary",{},"dati del passo"),el("pre",{},JSON.stringify(extra,null,2))))};
+  try{
+    const r=await fetch("/api/spese",{method:"POST",body:formFiles(AS.files,"files",{model_ocr:$("#s-ocr").value,model_llm:$("#s-llm").value,note:$("#s-note").value})});
+    if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",valid=null,fine=null,desc="";
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf("\n\n"))>=0){const blocco=buf.slice(0,i);buf=buf.slice(i+2);if(!blocco.startsWith("data: "))continue;const ev=JSON.parse(blocco.slice(6));aggiorna(ev);
+        if(ev.step==="validazione"&&ev.stato==="ok")valid=ev.documenti;if(ev.step==="descrizione"&&ev.testo)desc=ev.testo;if(ev.step==="fine")fine=ev}}
+    if(valid)res.append(el("div",{class:"card"},el("b",{},"Documenti"),el("table",{},el("tr",{},...["Documento","Totale","Mese","Valuta","Segnalazioni"].map(h=>el("th",{},h))),
+      ...valid.map(d=>el("tr",{},el("td",{},d.nome),el("td",{},d.totale??"—"),el("td",{},d.mese??"—"),el("td",{},d.valuta??"—"),el("td",{class:d.segnalazioni.length?"warn":""},righeSegn(d)))))));
+    if(fine)res.append(el("div",{class:"card"},el("b",{},"Totale per mese"),fine.totali.length?el("table",{},el("tr",{},...["Mese","Valuta","Totale","Documenti"].map(h=>el("th",{},h))),
+      ...fine.totali.map(t=>el("tr",{},el("td",{},t.mese),el("td",{},t.valuta),el("td",{},t.totale),el("td",{},t.documenti)))):el("p",{class:"warn"},"Nessun documento con totale, mese e valuta determinabili."),
+      fine.esclusi.length?el("p",{class:"warn"},"Esclusi: "+fine.esclusi.map(e=>`${e.documento} (manca ${e.mancano.join(", ")})`).join("; ")):null,
+      fine.avvisi.map(a=>el("p",{class:"warn"},a)),desc?el("p",{style:"white-space:pre-wrap"},desc):null))
+  }catch(e){steps.append(el("p",{class:"bad"},e.message))}$("#s-vai").disabled=false};
+</script>
+</body>
+</html>
