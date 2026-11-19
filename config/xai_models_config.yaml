@@ -1,0 +1,60 @@
+# Pool di prova "xai-proto": seconda istanza INDIPENDENTE dal pool storico, sulla GPU 1 (A100 40GB) in MIG.
+# Prefisso unit xai, gateway :8081, Redis db 1, UUID MIG in .env.gpu1 (vedi scripts/install_services.sh).
+# Layout MIG: 3g.20gb (large) + 2g.10gb (modera) + 2g.10gb (small), con MIG_NAMES="LARGE MODERA SMALL".
+#
+# Il pool storico (GPU 0, :8080) non si tocca: nessuna chiave, coda o file e' condiviso.
+models_root: /mnt/models          # root-only su zeus: i pesi nuovi stanno in /home/lgrillo/models (path assoluti)
+
+redis:
+  url: redis://redis:6379/1       # indicativo: vale REDIS_URL dell'unit
+
+gateway:
+  max_queue_len: 1000
+  max_upload_mb: 20
+
+instances:
+  large:                          # LLM generale e giudice della moderazione (testo + immagini)
+    profile: 3g.20gb
+    vllm_gpu_memory_utilization: 0.90
+  modera:                         # cascata di moderazione: Naive Bayes, XLM-R, YOLO/NudeNet (torch in-process)
+    profile: 2g.10gb
+    torch_cap_gb: 9.0
+  small:                          # OCR (e, in futuro, il classificatore d'intento)
+    profile: 2g.10gb
+    vllm_gpu_memory_utilization: 0.85
+
+models:
+  # ---------------- vLLM ----------------
+  qwen:                           # PROVVISORIO: Qwen3.5-9B multimodale. "Qwen3.8 8B" non esiste (solo 27B, Flash-Next, 2.4T)
+    instance: large
+    engine: vllm
+    path: ${models_root}/qwen3.5-9b
+    max_wait_s: 60
+    vllm: { quantization: fp8, max_model_len: 8192, max_num_seqs: 32 }
+
+  glm_ocr:
+    instance: small
+    engine: vllm
+    path: ${models_root}/glm-ocr
+    max_wait_s: 60
+    vllm: { max_model_len: 4096, max_num_seqs: 8, enforce_eager: true }
+
+  # ---------------- moderazione (portata da aiasm) ----------------
+  # POST /moderate: testo, immagini o entrambi. Giudizio e OCR sono modelli di questo stesso pool.
+  moderazione:
+    instance: modera
+    engine: moderation
+    path: /home/lgrillo/models/moderazione   # nb_model.joblib, yolo11n.pt, xlmr-toxicity/
+    options:
+      judge_model: qwen
+      ocr_model: glm_ocr
+      judge_timeout_s: 60
+      ocr_timeout_s: 60
+      tox_model: /home/lgrillo/models/moderazione/xlmr-toxicity
+      nb_threshold: 0.85
+      tox_threshold: 0.9
+      nb_dubbio: 0.7             # banda di dubbio: attiva solo con {"giudice": false} nella richiesta
+      tox_dubbio: 0.8
+      max_image_side: 1280
+      threads: 2
+      required: [nb, tox, yolo]  # uno stadio obbligatorio che manca da' "riprova", mai un controllo in meno

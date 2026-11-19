@@ -11,6 +11,10 @@ def blob_key(task_id: str) -> str:
     return f"blob:{task_id}"
 
 
+def blob_n_key(task_id: str, n: int) -> str:
+    return f"blob:{task_id}:{n}"
+
+
 def inflight_key(owner: str) -> str:
     return f"inflight:{owner}"
 

@@ -1,0 +1,11 @@
+# worker di moderazione (python -m aipool.moderation.main): venv dedicato, come per vision e llm.
+# torch va installato a parte con la build giusta per la macchina (vedi scripts/setup_venvs.sh).
+numpy<2
+opencv-python-headless>=4.9
+pillow
+ultralytics>=8.2
+nudenet
+scikit-learn
+joblib
+pandas
+transformers<5

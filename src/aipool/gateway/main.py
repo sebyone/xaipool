@@ -5,7 +5,7 @@ Run: uvicorn aipool.gateway.main:app --host 0.0.0.0 --port 8080
 import json
 from contextlib import asynccontextmanager
 
-from fastapi import Body, FastAPI, HTTPException, UploadFile
+from fastapi import Body, FastAPI, Form, HTTPException, UploadFile
 
 from aipool import __version__
 from aipool.common.config import load_config
@@ -63,6 +63,35 @@ async def submit_vision(model: str, file: UploadFile):
     if len(data) > limit:
         raise HTTPException(413, f"file oltre {cfg.gateway.max_upload_mb} MB")
     task_id = await enqueue(r, app.state.rb, model=model, instance=m.instance, queue=m.queue, blob=data)
+    return {"task_id": task_id, "status": "queued"}
+
+
+@app.post("/moderate", status_code=202)
+async def submit_moderate(text: str | None = Form(None), images: list[UploadFile] = (),
+                          options: str | None = Form(None), model: str = "moderazione"):
+    """Moderazione di un contenuto: `text`, una o piu' `images`, o entrambi. `options` e' un JSON
+    (es. {"giudice": true, "ocr": true, "restituisci_immagini": false}). Risultato come ogni task."""
+    m = _model(model, "moderation")
+    text = (text or "").strip() or None
+    images = [f for f in images if f.filename]
+    if not text and not images:
+        raise HTTPException(400, "serve almeno un testo o un'immagine")
+    try:
+        opts = json.loads(options) if options else {}
+    except ValueError:
+        raise HTTPException(400, "options non e' JSON valido") from None
+    r = app.state.r
+    await _check_backpressure(r, m.queue)
+    limit = cfg.gateway.max_upload_mb * 1024 * 1024
+    blobs = []
+    for f in images:
+        data = await f.read(limit + 1)
+        if len(data) > limit:
+            raise HTTPException(413, f"file oltre {cfg.gateway.max_upload_mb} MB")
+        blobs.append(data)
+    payload = json.dumps({"text": text, "options": opts, "n_images": len(blobs)})
+    task_id = await enqueue(r, app.state.rb, model=model, instance=m.instance, queue=m.queue,
+                            payload=payload, blobs=blobs)
     return {"task_id": task_id, "status": "queued"}
 
 
