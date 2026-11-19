@@ -30,7 +30,10 @@ models:
     engine: vllm
     path: ${models_root}/qwen3.5-9b
     max_wait_s: 60
-    vllm: { quantization: fp8, max_model_len: 8192, max_num_seqs: 32 }
+    # tool calling: il parser qwen3_coder legge il formato <tool_call><function=...> del template di Qwen3.5.
+    # Con "tools" nella richiesta il modello puo' rispondere con message.tool_calls; senza, risponde normalmente.
+    vllm: { quantization: fp8, max_model_len: 8192, max_num_seqs: 32,
+            extra_args: ["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"] }
 
   glm_ocr:
     instance: small
