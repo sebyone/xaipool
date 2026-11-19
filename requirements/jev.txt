@@ -1,0 +1,7 @@
+# Classificatore di richieste: simple-jev (https://github.com/featherless-ai/simple-jev), venv dedicato.
+# Richiede Python >= 3.12 e transformers 5.x (in conflitto con il venv di moderazione, che resta < 5).
+# L'installazione fissa il commit e usa un checkout locale perche' hf-server vuole la cartella ../common accanto:
+#   git clone https://github.com/featherless-ai/simple-jev.git vendor/simple-jev
+#   git -C vendor/simple-jev checkout 26bedad52b713c5f53a376910ee6960e9bbb86c1
+#   venv/jev/bin/pip install ./vendor/simple-jev/hf-server -r requirements/common.txt
+# (vedi scripts/setup_venvs.sh)

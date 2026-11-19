@@ -81,8 +81,9 @@ for s in $SERVICES; do
     llm-small)  unit llm-small  "vLLM istanza small"   llm        "$APP/venv/llm/bin/python -m aipool.llm_manager.main --instance small"        MIG_SMALL ;;
     vision)     unit vision     "Vision worker contax" vision     "$APP/venv/vision/bin/python -m aipool.vision_worker.main --instance contax" MIG_CONTAX ;;
     moderation) unit moderation "Moderazione (cascata aiasm)" moderation "$APP/venv/moderation/bin/python -m aipool.moderation.main --instance modera" MIG_MODERA ;;
+    classifier) unit classifier "Classificatore richieste (simple-jev)" jev "$APP/venv/jev/bin/python -m aipool.classifier.main --instance modera" MIG_MODERA ;;
     external)   unit external   "Modelli API esterne"  gateway    "$APP/venv/gateway/bin/python -m aipool.external.main" ;;
-    *) echo "servizio sconosciuto: $s (validi: gateway llm-large llm-small vision moderation external)" >&2; exit 1 ;;
+    *) echo "servizio sconosciuto: $s (validi: gateway llm-large llm-small vision moderation classifier external)" >&2; exit 1 ;;
   esac
 done
 

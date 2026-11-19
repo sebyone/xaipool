@@ -11,6 +11,7 @@ from aipool import __version__
 from aipool.common.config import load_config
 from aipool.common.redis_client import get_async
 from aipool.common.tasks import task_key
+from aipool.classifier.jev import valida_etichette, valida_richiesta
 from aipool.gateway.queue import enqueue
 
 cfg = load_config()
@@ -63,6 +64,24 @@ async def submit_vision(model: str, file: UploadFile):
     if len(data) > limit:
         raise HTTPException(413, f"file oltre {cfg.gateway.max_upload_mb} MB")
     task_id = await enqueue(r, app.state.rb, model=model, instance=m.instance, queue=m.queue, blob=data)
+    return {"task_id": task_id, "status": "queued"}
+
+
+@app.post("/classify", status_code=202)
+async def submit_classify(body: dict = Body(...), model: str = "classificatore"):
+    """Tipo di una richiesta: `text`, `attachments` (es. ["img:jpg"]: solo tipo e formato, mai i pixel) e,
+    opzionale, `labels` = {nome: descrizione} per usare una lista di scelte propria invece di quella della config.
+    Risultato: classe, probabilita' per etichetta, `incerto`. Quello che si fa con la classe lo decide l'app."""
+    m = _model(model, "classifier")
+    try:
+        text, attachments = valida_richiesta(body.get("text"), body.get("attachments"))
+        labels = valida_etichette(body["labels"]) if body.get("labels") else None
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    r = app.state.r
+    await _check_backpressure(r, m.queue)
+    payload = json.dumps({"text": text, "attachments": attachments, "labels": labels})
+    task_id = await enqueue(r, app.state.rb, model=model, instance=m.instance, queue=m.queue, payload=payload)
     return {"task_id": task_id, "status": "queued"}
 
 

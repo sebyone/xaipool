@@ -52,7 +52,7 @@ class InstanceCfg(BaseModel):
 class ModelCfg(BaseModel):
     name: str = ""
     instance: str | None = None  # istanza MIG; non serve per engine external
-    engine: Literal["vllm", "torch", "external", "moderation"]
+    engine: Literal["vllm", "torch", "external", "moderation", "classifier"]
     path: str | None = None  # pesi in /mnt/models; non serve per engine external
     idle_timeout_s: int | None = None  # None/0: resta in VRAM finche' l'istanza non serve a un altro modello
     max_wait_s: int = 60

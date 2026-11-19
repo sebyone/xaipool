@@ -18,7 +18,7 @@ instances:
     vllm_gpu_memory_utilization: 0.90
   modera:                         # cascata di moderazione: Naive Bayes, XLM-R, YOLO/NudeNet (torch in-process)
     profile: 2g.10gb
-    torch_cap_gb: 9.0
+    torch_cap_gb: 6.0                # budget della fetta, condivisa con il classificatore (il worker di moderazione non lo applica)
   small:                          # OCR (e, in futuro, il classificatore d'intento)
     profile: 2g.10gb
     vllm_gpu_memory_utilization: 0.85
@@ -41,6 +41,26 @@ models:
     path: ${models_root}/glm-ocr
     max_wait_s: 60
     vllm: { max_model_len: 4096, max_num_seqs: 8, enforce_eager: true }
+
+  # ---------------- classificatore di richieste (simple-jev) ----------------
+  # POST /classify: dice che tipo di richiesta e' (chat, ocr, moderazione, agent) con le probabilita' per etichetta.
+  # Non esegue nulla: cosa fare della classe (strumenti, passi, orchestrazione) lo decide l'app.
+  # Gira sulla fetta `modera` accanto alla moderazione (torch_cap_gb sotto lascia spazio).
+  classificatore:
+    instance: modera
+    engine: classifier
+    path: /home/lgrillo/models/classificatore/qwen3.5-2b    # provvisorio: 0.8B / 2B / 4B si scelgono sui numeri (tests/valuta_router.py)
+    options:
+      dtype: bfloat16
+      max_model_len: 4096
+      prompt_policy: baseline
+      soglia_confidenza: 0.5     # sotto: "incerto". Valori da tarare sul dataset, non misurati
+      soglia_margine: 0.15       # distanza fra prima e seconda etichetta
+      labels:
+        chat: "conversazione o domanda generica: spiegazioni, scrittura, codice, traduzioni, consigli, senza lavorare su un allegato"
+        ocr: "estrarre o trascrivere il testo presente in un'immagine o in un documento allegato"
+        moderazione: "verificare se un contenuto (testo, immagine o entrambi) e' appropriato: nudita', violenza, armi, dati personali, offese, spam, coerenza fra testo e immagine"
+        agent: "compito a piu' passi che combina piu' operazioni (estrarre testo, tradurre, calcolare, riassumere, confrontare) su uno o piu' allegati"
 
   # ---------------- moderazione (portata da aiasm) ----------------
   # POST /moderate: testo, immagini o entrambi. Giudizio e OCR sono modelli di questo stesso pool.
