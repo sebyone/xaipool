@@ -43,8 +43,9 @@ models:
     vllm: { max_model_len: 4096, max_num_seqs: 8, enforce_eager: true }
 
   # ---------------- classificatore di richieste (simple-jev) ----------------
-  # POST /classify: dice che tipo di richiesta e' (chat, ocr, moderazione, agent) con le probabilita' per etichetta.
-  # Non esegue nulla: cosa fare della classe (strumenti, passi, orchestrazione) lo decide l'app.
+  # POST /classify: dice che tipo di richiesta e' (chat, ocr, moderazione) con le probabilita' per etichetta.
+  # Non esegue nulla: cosa fare della classe (strumenti, passi, orchestrazione) lo decide l'app. Non c'e' una classe
+  # `agent`: un compito a piu' passi lo scompone l'app (che puo' anche mandare le sue `labels`).
   # Gira sulla fetta `modera` accanto alla moderazione (torch_cap_gb sotto lascia spazio).
   classificatore:
     instance: modera
@@ -60,7 +61,6 @@ models:
         chat: "conversazione o domanda generica: spiegazioni, scrittura, codice, traduzioni, consigli, senza lavorare su un allegato"
         ocr: "estrarre o trascrivere il testo presente in un'immagine o in un documento allegato"
         moderazione: "verificare se un contenuto (testo, immagine o entrambi) e' appropriato: nudita', violenza, armi, dati personali, offese, spam, coerenza fra testo e immagine"
-        agent: "compito a piu' passi che combina piu' operazioni (estrarre testo, tradurre, calcolare, riassumere, confrontare) su uno o piu' allegati"
 
   # ---------------- moderazione (portata da aiasm) ----------------
   # POST /moderate: testo, immagini o entrambi. Giudizio e OCR sono modelli di questo stesso pool.

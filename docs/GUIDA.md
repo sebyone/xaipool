@@ -279,6 +279,10 @@ Il comando `aipool` (in `scripts/aipool`) raccoglie gli strumenti di diagnosi:
 
 ## 13. Evoluzione proposta: orchestrazione dei modelli
 
+> **Aggiornamento (branch `xai-proto`):** il pool **non** orchestra: niente `/agent`, strumenti o agenti. Fa solo due cose, la
+> classificazione del tipo di richiesta (`POST /classify`, con simple-jev) e la moderazione (`POST /moderate`); la logica dei compiti
+> a piu' passi sta nelle applicazioni. Le parti sull'orchestratore restano come storia della discussione.
+>
 > **Stato: proposta in discussione, non implementata.** Questa sezione descrive la direzione concordata finora. Le scelte ancora aperte sono raccolte in §13.9. Il resto del documento descrive il sistema in esercizio.
 
 ### 13.1 Obiettivo

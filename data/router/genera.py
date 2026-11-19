@@ -7,6 +7,8 @@ embedder + soglia, simple-jev) finche' non ci sono richieste vere. Va rivisto e 
 Uso: python data/router/genera.py   ->  richieste_sintetiche.csv e .jsonl nella stessa cartella.
 
 Il router vede il TESTO e i METADATI degli allegati (tipo, formato), mai i pixel (docs/GUIDA.md, par. 13.2).
+Le richieste `agent` (compiti a piu' passi) restano nel file come riferimento con split `escluso`: il pool classifica solo
+chat | ocr | moderazione e la scomposizione dei compiti e' dell'app.
 Colonna `allegati`: elenco separato da `|`, es. `img:jpg|img:png`, `pdf`; vuota = nessun allegato.
 """
 import csv
@@ -199,7 +201,7 @@ for et, testo, allegati, criteri, diff, nota in R:
     visti.add(testo)
     ids[et] += 1
     # ogni 4a richiesta di una classe va nel test: 3 su 4 per sviluppo (taratura soglie), 1 su 4 per misurare
-    split = "test" if ids[et] % 4 == 0 else "sviluppo"
+    split = "escluso" if et == A else "test" if ids[et] % 4 == 0 else "sviluppo"   # agent: classe disattivata, la logica sta nelle app
     righe.append({"id": f"{et[:3]}-{ids[et]:03d}", "testo": testo, "allegati": allegati, "etichetta": et,
                   "criteri": criteri, "difficolta": diff, "split": split, "nota": nota, "origine": "sintetico"})
 

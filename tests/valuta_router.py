@@ -14,13 +14,15 @@ import statistics
 import time
 from collections import Counter, defaultdict
 
-from aipool.classifier.jev import JevClient, analizza, costruisci_richiesta
+from aipool.classifier.jev import ISTRUZIONI, JevClient, analizza, costruisci_richiesta
+
+NEUTRA = ("Classifica il tipo di richiesta dell'utente scegliendo la categoria piu' adatta fra quelle elencate. "
+          "Considera sia il testo sia l'elenco degli allegati (di cui conosci solo tipo e formato, non il contenuto).")
 
 ETICHETTE = {
     "chat": "conversazione o domanda generica: spiegazioni, scrittura, codice, traduzioni, consigli, senza lavorare su un allegato",
     "ocr": "estrarre o trascrivere il testo presente in un'immagine o in un documento allegato",
     "moderazione": "verificare se un contenuto (testo, immagine o entrambi) e' appropriato: nudita', violenza, armi, dati personali, offese, spam, coerenza fra testo e immagine",
-    "agent": "compito a piu' passi che combina piu' operazioni (estrarre testo, tradurre, calcolare, riassumere, confrontare) su uno o piu' allegati",
 }
 
 
@@ -33,15 +35,37 @@ def main():
     ap.add_argument("--soglia", type=float, default=0.5)
     ap.add_argument("--margine", type=float, default=0.15)
     ap.add_argument("--out")
+    ap.add_argument("--per-classe", type=int, default=0, help="sottoinsieme stratificato: N richieste per classe (0 = tutte)")
+    ap.add_argument("--ordine", help="ordine delle etichette, es. agent,moderazione,ocr,chat (per misurare il bias di posizione)")
+    ap.add_argument("--istruzioni", default="default", help="default | neutra | testo libero")
+    ap.add_argument("--rotazioni", type=int, default=1, help="media le probabilita' su N rotazioni cicliche dell'ordine delle etichette (contro il bias di posizione)")
+    ap.add_argument("--senza-descrizioni", action="store_true", help="solo i nomi delle etichette")
     a = ap.parse_args()
 
-    righe = [r for r in csv.DictReader(open(a.csv, encoding="utf-8")) if a.split == "tutti" or r["split"] == a.split]
+    righe = [r for r in csv.DictReader(open(a.csv, encoding="utf-8")) if r["etichetta"] in ETICHETTE and (a.split == "tutti" or r["split"] == a.split)]
+    if a.per_classe:
+        scelte, visti = [], Counter()
+        for r in righe:
+            if visti[r["etichetta"]] < a.per_classe:
+                visti[r["etichetta"]] += 1
+                scelte.append(r)
+        righe = scelte
+    ordine = a.ordine.split(",") if a.ordine else list(ETICHETTE)
+    etichette = {k: (None if a.senza_descrizioni else ETICHETTE[k]) for k in ordine}
+    istruzioni = ISTRUZIONI if a.istruzioni == "default" else NEUTRA if a.istruzioni == "neutra" else a.istruzioni
     c = JevClient(a.url, timeout=300)
     esiti = []
     for r in righe:
         allegati = [x for x in r["allegati"].split("|") if x]
         t0 = time.monotonic()
-        out = analizza(c.classifica(costruisci_richiesta(r["testo"], allegati, ETICHETTE, a.modello)), a.soglia, a.margine)
+        nomi = list(etichette)
+        somma = dict.fromkeys(nomi, 0.0)
+        for k in range(a.rotazioni):
+            rot = nomi[k % len(nomi):] + nomi[:k % len(nomi)]
+            ris = c.classifica(costruisci_richiesta(r["testo"], allegati, {n: etichette[n] for n in rot}, a.modello, istruzioni))
+            for n, v in ris["answers"]["tipo"]["probabilities"].items():
+                somma[n] += float(v) / a.rotazioni
+        out = analizza({"answers": {"tipo": {"choice": max(somma, key=somma.get), "probabilities": somma}}}, a.soglia, a.margine)
         esiti.append({**r, **out, "ms": 1000 * (time.monotonic() - t0), "giusto": out["classe"] == r["etichetta"]})
 
     n = len(esiti)

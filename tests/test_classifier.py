@@ -128,7 +128,7 @@ def test_gateway_worker():
             t = attendi(c, c.post("/classify", json={"text": "estrai il testo", "attachments": ["img:jpg"]}).json()["task_id"])
             res = t["result"]
             assert t["status"] == "done" and res["classe"] == "ocr" and not res["incerto"], t
-            assert set(res["probabilita"]) == {"chat", "ocr", "moderazione", "agent"} and res["modello"] == "classificatore"
+            assert set(res["probabilita"]) == {"chat", "ocr", "moderazione"} and res["modello"] == "classificatore"
             assert VISTE[-1]["state"]["allegati"] == ["img:jpg"] and VISTE[-1]["model"] == "classificatore"
             # etichette proprie dell'app, con descrizioni
             labels = {"fattura": "documento contabile", "reclamo": "lamentela di un cliente", "altro": None}
