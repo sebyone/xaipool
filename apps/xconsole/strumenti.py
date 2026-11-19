@@ -162,8 +162,9 @@ async def chat_con_strumenti(pool: PoolHttp, modello: str, messaggi: list, abili
         passi.append({"strumento": azione, "query": query, "risultati": risultati or [], "errore": errore,
                       "ms": round(1000 * (time.monotonic() - t0))})
         osservazioni.append({"role": "user", "content": blocco_risultati(query, risultati, errore)})
-    r = await pool.chat(modello, [{"role": "system", "content": ISTRUZIONI_RISPOSTA}, *messaggi, *osservazioni],
-                        max_tokens=max_tokens, temperature=temperature)
+    # le istruzioni sulle citazioni solo se ci sono risultati: senza, il modello inventerebbe un "[1]"
+    sistema = [{"role": "system", "content": ISTRUZIONI_RISPOSTA}] if osservazioni else []
+    r = await pool.chat(modello, [*sistema, *messaggi, *osservazioni], max_tokens=max_tokens, temperature=temperature)
     ch = (r.get("choices") or [{}])[0]
     return {"testo": (ch.get("message") or {}).get("content") or "", "fine": ch.get("finish_reason"),
             "uso": r.get("usage"), "passi": passi}

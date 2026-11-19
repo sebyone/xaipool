@@ -66,6 +66,8 @@ def test_niente_strumenti_se_non_servono():
     p = FintoPool([{"azione": "rispondi", "query": ""}])
     r = vai(p, msg="Spiegami la ricorsione")
     assert q == [] and r["passi"] == [] and r["testo"]
+    # senza risultati nessuna istruzione sulle citazioni (il modello inventerebbe un "[1]")
+    assert p.chat_calls[0] == [{"role": "user", "content": "Spiegami la ricorsione"}], p.chat_calls[0]
 
 
 def test_limiti_e_ripetizioni():
